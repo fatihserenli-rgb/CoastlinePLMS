@@ -1,0 +1,188 @@
+{
+  "description": "Test vectors for the lending rules (FR-27, FR-28, FR-32, FR-33, roadmap decisions 4 - 6). Read by server/src/test/.../LoanRulesTest.java and client/src/loans/loanRules.test.ts, so that the rules of the server and of the devices stay the same (NFR-12). The patron is always 'Mehmet Kaya'; dates are YYYY-MM-DD. A patron without 'unpaidFines' has none; without 'blockingThreshold' the threshold is 5 TL (FR-44, step 8).",
+  "dueDate": [
+    { "name": "scenario lendDune: 1 November + 14 days", "loanDate": "2026-11-01", "loanPeriodDays": 14, "dueDate": "2026-11-15" },
+    { "name": "over the end of the year", "loanDate": "2026-12-25", "loanPeriodDays": 14, "dueDate": "2027-01-08" },
+    { "name": "over 29 February of a leap year", "loanDate": "2028-02-20", "loanPeriodDays": 10, "dueDate": "2028-03-01" },
+    { "name": "over the change to summer time", "loanDate": "2026-03-25", "loanPeriodDays": 7, "dueDate": "2026-04-01" },
+    { "name": "one day", "loanDate": "2026-11-10", "loanPeriodDays": 1, "dueDate": "2026-11-11" }
+  ],
+  "overdue": [
+    { "name": "before the due date", "dueDate": "2026-11-15", "today": "2026-11-13", "overdue": false, "daysLate": 0 },
+    { "name": "on the due date the loan is not overdue yet", "dueDate": "2026-11-15", "today": "2026-11-15", "overdue": false, "daysLate": 0 },
+    { "name": "scenario lateReturnWithFine: overdue on 16 November", "dueDate": "2026-11-15", "today": "2026-11-16", "overdue": true, "daysLate": 1 },
+    { "name": "scenario lateReturnWithFine: 4 days late on 19 November", "dueDate": "2026-11-15", "today": "2026-11-19", "overdue": true, "daysLate": 4 }
+  ],
+  "lend": [
+    {
+      "name": "scenario lendDune: 2 of 5 loans and an available copy",
+      "patron": { "status": "ACTIVE", "activeLoans": 2, "overdueLoans": 0 },
+      "borrowingLimit": 5, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": null
+    },
+    {
+      "name": "the last loan below the limit",
+      "patron": { "status": "ACTIVE", "activeLoans": 4, "overdueLoans": 0 },
+      "borrowingLimit": 5, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": null
+    },
+    {
+      "name": "a deactivated patron cannot borrow",
+      "patron": { "status": "DEACTIVATED", "activeLoans": 0, "overdueLoans": 0 },
+      "borrowingLimit": 5, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": { "code": "NOT_ALLOWED", "message": "Mehmet Kaya is deactivated and cannot borrow.", "hint": "Reactivate the patron first." }
+    },
+    {
+      "name": "a patron with an overdue loan is blocked (FR-28, decision 6)",
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 1 },
+      "borrowingLimit": 5, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": { "code": "PATRON_BLOCKED", "message": "Mehmet Kaya is blocked: 1 overdue loan.", "hint": "Record the return of the overdue loan first." }
+    },
+    {
+      "name": "two overdue loans",
+      "patron": { "status": "ACTIVE", "activeLoans": 3, "overdueLoans": 2 },
+      "borrowingLimit": 5, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": { "code": "PATRON_BLOCKED", "message": "Mehmet Kaya is blocked: 2 overdue loans.", "hint": "Record the return of the overdue loans first." }
+    },
+    {
+      "name": "the borrowing limit is reached (FR-28)",
+      "patron": { "status": "ACTIVE", "activeLoans": 5, "overdueLoans": 0 },
+      "borrowingLimit": 5, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": { "code": "BORROWING_LIMIT_REACHED", "message": "Mehmet Kaya has reached the borrowing limit (5 of 5 loans).", "hint": "Record a return first, or raise the borrowing limit in the settings." }
+    },
+    {
+      "name": "a lower limit after a policy change",
+      "patron": { "status": "ACTIVE", "activeLoans": 3, "overdueLoans": 0 },
+      "borrowingLimit": 2, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": { "code": "BORROWING_LIMIT_REACHED", "message": "Mehmet Kaya has reached the borrowing limit (3 of 2 loans).", "hint": "Record a return first, or raise the borrowing limit in the settings." }
+    },
+    {
+      "name": "a copy on loan cannot be lent",
+      "patron": { "status": "ACTIVE", "activeLoans": 0, "overdueLoans": 0 },
+      "borrowingLimit": 5, "copyStatus": "ON_LOAN", "heldForPatron": false,
+      "refusal": { "code": "COPY_NOT_AVAILABLE", "message": "The copy is already on loan.", "hint": "Choose another copy, or record the return of this one first." }
+    },
+    {
+      "name": "a lost copy cannot be lent",
+      "patron": { "status": "ACTIVE", "activeLoans": 0, "overdueLoans": 0 },
+      "borrowingLimit": 5, "copyStatus": "LOST", "heldForPatron": false,
+      "refusal": { "code": "COPY_NOT_AVAILABLE", "message": "The copy is recorded as lost.", "hint": "Mark it as found first, or choose another copy." }
+    },
+    {
+      "name": "UC-7 3b: a copy held for another patron",
+      "patron": { "status": "ACTIVE", "activeLoans": 0, "overdueLoans": 0 },
+      "borrowingLimit": 5, "copyStatus": "HELD", "heldForPatron": false,
+      "refusal": { "code": "COPY_NOT_AVAILABLE", "message": "The copy is held for another patron's reservation.", "hint": "Reserve the item for this patron instead." }
+    },
+    {
+      "name": "a copy held for this patron can be lent (FR-28)",
+      "patron": { "status": "ACTIVE", "activeLoans": 0, "overdueLoans": 0 },
+      "borrowingLimit": 5, "copyStatus": "HELD", "heldForPatron": true,
+      "refusal": null
+    },
+    {
+      "name": "scenario lateReturnWithFine: an unpaid fine of 6 TL is above the threshold of 5 TL (FR-44)",
+      "patron": { "status": "ACTIVE", "activeLoans": 0, "overdueLoans": 0, "unpaidFines": 6, "blockingThreshold": 5 },
+      "borrowingLimit": 5, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": { "code": "PATRON_BLOCKED", "message": "Mehmet Kaya is blocked: unpaid fines of 6,00 TL (blocking threshold 5,00 TL).", "hint": "Record the payment of the fines (or waive them) first." }
+    },
+    {
+      "name": "decision 6: unpaid fines equal to the threshold do not block",
+      "patron": { "status": "ACTIVE", "activeLoans": 0, "overdueLoans": 0, "unpaidFines": 5, "blockingThreshold": 5 },
+      "borrowingLimit": 5, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": null
+    },
+    {
+      "name": "decision 6: the rest of a partly paid fine counts",
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 0, "unpaidFines": 5.5, "blockingThreshold": 5 },
+      "borrowingLimit": 5, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": { "code": "PATRON_BLOCKED", "message": "Mehmet Kaya is blocked: unpaid fines of 5,50 TL (blocking threshold 5,00 TL).", "hint": "Record the payment of the fines (or waive them) first." }
+    },
+    {
+      "name": "decision 17: with a threshold of 0 every unpaid fine blocks",
+      "patron": { "status": "ACTIVE", "activeLoans": 0, "overdueLoans": 0, "unpaidFines": 0.5, "blockingThreshold": 0 },
+      "borrowingLimit": 5, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": { "code": "PATRON_BLOCKED", "message": "Mehmet Kaya is blocked: unpaid fines of 0,50 TL (blocking threshold 0,00 TL).", "hint": "Record the payment of the fines (or waive them) first." }
+    },
+    {
+      "name": "an overdue loan and unpaid fines",
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 1, "unpaidFines": 12, "blockingThreshold": 5 },
+      "borrowingLimit": 5, "copyStatus": "AVAILABLE", "heldForPatron": false,
+      "refusal": { "code": "PATRON_BLOCKED", "message": "Mehmet Kaya is blocked: 1 overdue loan and unpaid fines of 12,00 TL (blocking threshold 5,00 TL).", "hint": "Record the return of the overdue loan and the payment of the fines first." }
+    },
+    {
+      "name": "the patron is checked before the copy (UC-7 step 3)",
+      "patron": { "status": "ACTIVE", "activeLoans": 2, "overdueLoans": 1 },
+      "borrowingLimit": 2, "copyStatus": "ON_LOAN", "heldForPatron": false,
+      "refusal": { "code": "PATRON_BLOCKED", "message": "Mehmet Kaya is blocked: 1 overdue loan.", "hint": "Record the return of the overdue loan first." }
+    }
+  ],
+  "renew": [
+    {
+      "name": "decision 5: the new due date is the current due date plus the loan period",
+      "loan": { "dueDate": "2026-11-15", "returnDate": null, "renewalCount": 0, "loanPeriodDays": 14, "maxRenewals": 2 },
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 0 }, "reservationWaiting": false,
+      "dueDate": "2026-11-29"
+    },
+    {
+      "name": "the second of two renewals",
+      "loan": { "dueDate": "2026-11-29", "returnDate": null, "renewalCount": 1, "loanPeriodDays": 14, "maxRenewals": 2 },
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 0 }, "reservationWaiting": false,
+      "dueDate": "2026-12-13"
+    },
+    {
+      "name": "decision 4: the loan period of the loan counts, not the current policy",
+      "loan": { "dueDate": "2026-11-15", "returnDate": null, "renewalCount": 0, "loanPeriodDays": 21, "maxRenewals": 2 },
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 0 }, "reservationWaiting": false,
+      "dueDate": "2026-12-06"
+    },
+    {
+      "name": "FR-33: the maximum number of renewals is reached",
+      "loan": { "dueDate": "2026-12-13", "returnDate": null, "renewalCount": 2, "loanPeriodDays": 14, "maxRenewals": 2 },
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 0 }, "reservationWaiting": false,
+      "refusal": { "code": "RENEWAL_NOT_ALLOWED", "message": "The loan has reached the maximum of 2 renewals.", "hint": "Record the return; the copy can then be lent again." }
+    },
+    {
+      "name": "one renewal allowed",
+      "loan": { "dueDate": "2026-11-29", "returnDate": null, "renewalCount": 1, "loanPeriodDays": 14, "maxRenewals": 1 },
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 0 }, "reservationWaiting": false,
+      "refusal": { "code": "RENEWAL_NOT_ALLOWED", "message": "The loan has reached the maximum of 1 renewal.", "hint": "Record the return; the copy can then be lent again." }
+    },
+    {
+      "name": "no renewals in the policy",
+      "loan": { "dueDate": "2026-11-15", "returnDate": null, "renewalCount": 0, "loanPeriodDays": 14, "maxRenewals": 0 },
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 0 }, "reservationWaiting": false,
+      "refusal": { "code": "RENEWAL_NOT_ALLOWED", "message": "Loans cannot be renewed: the library policy allows no renewals.", "hint": "Record the return; the copy can then be lent again." }
+    },
+    {
+      "name": "FR-33: a reservation is waiting",
+      "loan": { "dueDate": "2026-11-15", "returnDate": null, "renewalCount": 0, "loanPeriodDays": 14, "maxRenewals": 2 },
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 0 }, "reservationWaiting": true,
+      "refusal": { "code": "RENEWAL_NOT_ALLOWED", "message": "Another patron is waiting for this item (reservation).", "hint": "Record the return, so that the copy can be held for the waiting patron." }
+    },
+    {
+      "name": "decision 5: a blocked patron cannot renew (an overdue loan cannot be renewed)",
+      "loan": { "dueDate": "2026-11-15", "returnDate": null, "renewalCount": 0, "loanPeriodDays": 14, "maxRenewals": 2 },
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 1 }, "reservationWaiting": false,
+      "refusal": { "code": "PATRON_BLOCKED", "message": "Mehmet Kaya is blocked: 1 overdue loan.", "hint": "Record the return of the overdue loan first." }
+    },
+    {
+      "name": "FR-44: unpaid fines above the threshold block a renewal",
+      "loan": { "dueDate": "2026-11-15", "returnDate": null, "renewalCount": 0, "loanPeriodDays": 14, "maxRenewals": 2 },
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 0, "unpaidFines": 6, "blockingThreshold": 5 }, "reservationWaiting": false,
+      "refusal": { "code": "PATRON_BLOCKED", "message": "Mehmet Kaya is blocked: unpaid fines of 6,00 TL (blocking threshold 5,00 TL).", "hint": "Record the payment of the fines (or waive them) first." }
+    },
+    {
+      "name": "the maximum is checked before the reservation and the patron",
+      "loan": { "dueDate": "2026-11-15", "returnDate": null, "renewalCount": 2, "loanPeriodDays": 14, "maxRenewals": 2 },
+      "patron": { "status": "ACTIVE", "activeLoans": 1, "overdueLoans": 1 }, "reservationWaiting": true,
+      "refusal": { "code": "RENEWAL_NOT_ALLOWED", "message": "The loan has reached the maximum of 2 renewals.", "hint": "Record the return; the copy can then be lent again." }
+    },
+    {
+      "name": "a closed loan cannot be renewed",
+      "loan": { "dueDate": "2026-11-15", "returnDate": "2026-11-19", "renewalCount": 0, "loanPeriodDays": 14, "maxRenewals": 2 },
+      "patron": { "status": "ACTIVE", "activeLoans": 0, "overdueLoans": 0 }, "reservationWaiting": false,
+      "refusal": { "code": "NOT_ALLOWED", "message": "The loan was already closed on 19.11.2026.", "hint": "Reload the loans; another device may have recorded the return." }
+    }
+  ]
+}

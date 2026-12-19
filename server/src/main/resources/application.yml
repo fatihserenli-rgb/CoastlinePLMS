@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: plms-server
+  datasource:
+    url: ${PLMS_DB_URL:jdbc:postgresql://localhost:5433/plms}
+    username: ${PLMS_DB_USER:plms}
+    password: ${PLMS_DB_PASSWORD:plms}
+    hikari:
+      # Fail fast when the database is down, so that the client can report it (NFR-2).
+      connection-timeout: 3000
+  flyway:
+    locations: classpath:db/migration
+  mail:
+    # Development: Mailpit (docker-compose), web interface on http://localhost:8025
+    host: ${PLMS_SMTP_HOST:localhost}
+    port: ${PLMS_SMTP_PORT:1025}
+    username: ${PLMS_SMTP_USER:}
+    password: ${PLMS_SMTP_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+
+server:
+  port: ${PLMS_SERVER_PORT:8080}
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+plms:
+  version: 1.0.0
+  # Developer tools (step 7): the developer clock that moves the date of a library. Turned on by `pnpm dev`,
+  # `pnpm start`, `docker compose up` and in the tests; leave it off for real use.
+  dev-tools: ${PLMS_DEV_TOOLS:false}
+  # Address used in e-mail links when the request does not come from one of the allowed origins.
+  public-url: ${PLMS_PUBLIC_URL:http://localhost:5173}
+  # Addresses of the app: dev server, preview server and the phone tunnel (pnpm tunnel).
+  allowed-origins: ${PLMS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:4173,http://localhost:8080,https://*.trycloudflare.com}
+  # Production mode (step 16, `pnpm start`): the built client (client/dist) is served by this server as well.
+  client-dir: ${PLMS_CLIENT_DIR:}
+  mail:
+    from: PLMS <no-reply@plms.local>
+  # Notifications (step 9): the checks of every library run every hour (FR-49), also while no device is open.
+  checks:
+    interval: PT1H
+  # Web Push (FR-53): the contact the push services may use for the VAPID key of this server (RFC 8292).
+  push:
+    subject: ${PLMS_PUSH_SUBJECT:mailto:no-reply@plms.local}
+  # Online metadata (step 5, FR-21 - FR-26)
+  metadata:
+    google-books-url: ${PLMS_GOOGLE_BOOKS_URL:https://www.googleapis.com/books/v1}
+    omdb-url: ${PLMS_OMDB_URL:https://www.omdbapi.com/}
+    # Optional key for all libraries; a key entered in the settings of a library takes precedence.
+    google-books-key: ${PLMS_GOOGLE_BOOKS_KEY:}
+    # The user waits at most 5 seconds (FR-25, NFR-10); the server stops a little earlier to answer in time.
+    timeout: 4500ms

@@ -1,0 +1,107 @@
+{
+  "description": "Test vectors for the fine rules (FR-41 - FR-45, UC-9, UC-12, roadmap decisions 4 and 17). Read by server/src/test/.../FineRulesTest.java and client/src/fines/fineRules.test.ts, so that the server and the devices compute the same amounts and refuse with the same messages (NFR-12). Amounts are in TL; dates are YYYY-MM-DD.",
+  "lateFine": [
+    { "name": "scenario lateReturnWithFine: 4 days late, 1 day grace, 2 TL a day = 6 TL", "dueDate": "2026-11-15", "returnDate": "2026-11-19", "dailyFineRate": 2, "gracePeriodDays": 1, "maxFinePerLoan": 50, "daysCharged": 3, "amount": 6 },
+    { "name": "returned on the due date", "dueDate": "2026-11-15", "returnDate": "2026-11-15", "dailyFineRate": 2, "gracePeriodDays": 1, "maxFinePerLoan": 50, "daysCharged": 0, "amount": 0 },
+    { "name": "returned before the due date", "dueDate": "2026-11-15", "returnDate": "2026-11-10", "dailyFineRate": 2, "gracePeriodDays": 1, "maxFinePerLoan": 50, "daysCharged": 0, "amount": 0 },
+    { "name": "UC-9 1a: within the grace period no fine is created", "dueDate": "2026-11-15", "returnDate": "2026-11-16", "dailyFineRate": 2, "gracePeriodDays": 1, "maxFinePerLoan": 50, "daysCharged": 0, "amount": 0 },
+    { "name": "the first day after the grace period", "dueDate": "2026-11-15", "returnDate": "2026-11-17", "dailyFineRate": 2, "gracePeriodDays": 1, "maxFinePerLoan": 50, "daysCharged": 1, "amount": 2 },
+    { "name": "without a grace period every late day counts", "dueDate": "2026-11-15", "returnDate": "2026-11-16", "dailyFineRate": 2, "gracePeriodDays": 0, "maxFinePerLoan": 50, "daysCharged": 1, "amount": 2 },
+    { "name": "FR-41: limited to the maximum fine per loan", "dueDate": "2026-10-01", "returnDate": "2026-11-19", "dailyFineRate": 2, "gracePeriodDays": 1, "maxFinePerLoan": 50, "daysCharged": 48, "amount": 50 },
+    { "name": "decision 17: a daily rate of 0 means no late fines", "dueDate": "2026-11-15", "returnDate": "2026-11-19", "dailyFineRate": 0, "gracePeriodDays": 1, "maxFinePerLoan": 50, "daysCharged": 3, "amount": 0 },
+    { "name": "a rate with cents", "dueDate": "2026-11-15", "returnDate": "2026-11-19", "dailyFineRate": 1.25, "gracePeriodDays": 1, "maxFinePerLoan": 50, "daysCharged": 3, "amount": 3.75 },
+    { "name": "over the end of the year", "dueDate": "2026-12-30", "returnDate": "2027-01-02", "dailyFineRate": 2, "gracePeriodDays": 1, "maxFinePerLoan": 50, "daysCharged": 2, "amount": 4 }
+  ],
+  "payment": [
+    {
+      "name": "scenario lateReturnWithFine: Mehmet pays 6 TL, the fine is Paid (FR-42)",
+      "fine": { "amount": 6, "outstandingAmount": 6, "status": "UNPAID" }, "pay": 6,
+      "result": { "outstandingAmount": 0, "status": "PAID" }
+    },
+    {
+      "name": "a partial payment: PartiallyPaid",
+      "fine": { "amount": 6, "outstandingAmount": 6, "status": "UNPAID" }, "pay": 2.5,
+      "result": { "outstandingAmount": 3.5, "status": "PARTIALLY_PAID" }
+    },
+    {
+      "name": "the rest of a partly paid fine: Paid",
+      "fine": { "amount": 6, "outstandingAmount": 3.5, "status": "PARTIALLY_PAID" }, "pay": 3.5,
+      "result": { "outstandingAmount": 0, "status": "PAID" }
+    },
+    {
+      "name": "cents are kept exactly",
+      "fine": { "amount": 0.3, "outstandingAmount": 0.3, "status": "UNPAID" }, "pay": 0.1,
+      "result": { "outstandingAmount": 0.2, "status": "PARTIALLY_PAID" }
+    },
+    {
+      "name": "UC-12 2a: a payment larger than the outstanding amount is refused",
+      "fine": { "amount": 6, "outstandingAmount": 6, "status": "UNPAID" }, "pay": 7,
+      "refusal": { "code": "PAYMENT_TOO_LARGE", "message": "The payment of 7,00 TL is more than the outstanding 6,00 TL.", "hint": "Enter at most 6,00 TL." }
+    },
+    {
+      "name": "more than the rest of a partly paid fine",
+      "fine": { "amount": 6, "outstandingAmount": 3.5, "status": "PARTIALLY_PAID" }, "pay": 4,
+      "refusal": { "code": "PAYMENT_TOO_LARGE", "message": "The payment of 4,00 TL is more than the outstanding 3,50 TL.", "hint": "Enter at most 3,50 TL." }
+    },
+    {
+      "name": "nothing paid",
+      "fine": { "amount": 6, "outstandingAmount": 6, "status": "UNPAID" }, "pay": 0,
+      "refusal": { "code": "VALIDATION", "message": "Enter an amount greater than 0,00 TL.", "hint": "Enter the amount the patron pays." }
+    },
+    {
+      "name": "a negative amount",
+      "fine": { "amount": 6, "outstandingAmount": 6, "status": "UNPAID" }, "pay": -1,
+      "refusal": { "code": "VALIDATION", "message": "Enter an amount greater than 0,00 TL.", "hint": "Enter the amount the patron pays." }
+    },
+    {
+      "name": "more than two decimals",
+      "fine": { "amount": 6, "outstandingAmount": 6, "status": "UNPAID" }, "pay": 1.005,
+      "refusal": { "code": "VALIDATION", "message": "Enter the amount with at most two decimals.", "hint": "For example 6,50." }
+    },
+    {
+      "name": "a paid fine",
+      "fine": { "amount": 6, "outstandingAmount": 0, "status": "PAID" }, "pay": 1,
+      "refusal": { "code": "NOT_ALLOWED", "message": "The fine is already paid.", "hint": "Nothing is owed for this fine any more." }
+    },
+    {
+      "name": "a waived fine",
+      "fine": { "amount": 6, "outstandingAmount": 6, "status": "WAIVED" }, "pay": 1,
+      "refusal": { "code": "NOT_ALLOWED", "message": "The fine was waived.", "hint": "Nothing is owed for this fine any more." }
+    }
+  ],
+  "waiver": [
+    {
+      "name": "FR-43: waived with a reason",
+      "fine": { "amount": 6, "outstandingAmount": 6, "status": "UNPAID" }, "reason": "  First late return, waived as a courtesy ",
+      "result": { "reason": "First late return, waived as a courtesy" }
+    },
+    {
+      "name": "the rest of a partly paid fine can be waived",
+      "fine": { "amount": 6, "outstandingAmount": 2, "status": "PARTIALLY_PAID" }, "reason": "Paid the rest in kind",
+      "result": { "reason": "Paid the rest in kind" }
+    },
+    {
+      "name": "UC-12 2b: without a reason the waiver is not saved",
+      "fine": { "amount": 6, "outstandingAmount": 6, "status": "UNPAID" }, "reason": "   ",
+      "refusal": { "code": "VALIDATION", "message": "Enter the reason for the waiver.", "hint": "A fine can only be waived with a reason." }
+    },
+    {
+      "name": "a paid fine cannot be waived",
+      "fine": { "amount": 6, "outstandingAmount": 0, "status": "PAID" }, "reason": "Too late",
+      "refusal": { "code": "NOT_ALLOWED", "message": "The fine is already paid.", "hint": "Nothing is owed for this fine any more." }
+    }
+  ],
+  "replacement": [
+    { "name": "FR-45: the amount entered by the librarian", "amount": 30, "result": 30 },
+    { "name": "0 records the loss without a fine", "amount": 0, "result": 0 },
+    { "name": "cents", "amount": 12.5, "result": 12.5 },
+    {
+      "name": "a negative amount", "amount": -5,
+      "refusal": { "code": "VALIDATION", "message": "The replacement fine must be between 0 and 100000 TL.", "hint": "Correct the amount; 0 records the loss without a fine." }
+    },
+    {
+      "name": "a typing error", "amount": 100000.01,
+      "refusal": { "code": "VALIDATION", "message": "The replacement fine must be between 0 and 100000 TL.", "hint": "Correct the amount; 0 records the loss without a fine." }
+    }
+  ]
+}

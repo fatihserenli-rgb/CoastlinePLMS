@@ -1,0 +1,82 @@
+# PLMS with Docker.
+#   docker compose up        the whole system: http://localhost:8080 (see "Quick start for reviewers" in README.md)
+#   pnpm dev / pnpm start    development: only db and mailpit run in Docker, the server and the client on this computer
+#
+#   db          PostgreSQL – the "cloud database" of the system (NFR-15), on host port 5433
+#   mailpit     fake SMTP server; every e-mail sent by PLMS appears at http://localhost:8025
+#   app         the PLMS server with the built client (Dockerfile), on http://localhost:8080
+#   demo        runs once: creates the demo account ayse@example.com / secret-123 with the library of the RAD scenarios
+#   cloudflared temporary HTTPS tunnel for phone tests (only with `pnpm tunnel`)
+name: plms
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: plms
+      POSTGRES_USER: plms
+      POSTGRES_PASSWORD: plms
+    ports:
+      - "5433:5432"
+    volumes:
+      - plms-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plms -d plms"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"   # web interface
+      - "1025:1025"   # SMTP
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    image: coastline-plms:1.0.0
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    environment:
+      PLMS_DB_URL: jdbc:postgresql://db:5432/plms
+      PLMS_SMTP_HOST: mailpit
+      PLMS_SMTP_PORT: "1025"
+      PLMS_PUBLIC_URL: http://localhost:8080
+      # Developer tools in Settings (developer clock): on, so that due dates, fines and reminders can be tried
+      # without waiting. Set PLMS_DEV_TOOLS=false for real use.
+      PLMS_DEV_TOOLS: ${PLMS_DEV_TOOLS:-true}
+      PLMS_GOOGLE_BOOKS_KEY: ${PLMS_GOOGLE_BOOKS_KEY:-}
+    ports:
+      - "8080:8080"
+
+  demo:
+    image: node:24-slim
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      PLMS_SERVER: http://app:8080
+      PLMS_MAILPIT: http://mailpit:8025
+      PLMS_APP_URL: http://localhost:8080
+    volumes:
+      - ./scripts/demo.mjs:/demo.mjs:ro
+    command: ["node", "/demo.mjs", "--password", "secret-123"]
+    restart: "no"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate --url http://host.docker.internal:4173
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  plms-db-data:

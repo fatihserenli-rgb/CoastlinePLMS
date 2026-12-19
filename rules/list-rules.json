@@ -1,0 +1,37 @@
+{
+  "description": "Test vectors for the custom list rules (FR-55, FR-58, UC-14 1a). Read by server/src/test/.../ListRulesTest.java and client/src/lists/listRules.test.ts, so that the server and the devices accept and refuse the same names and order the same way (NFR-12).",
+  "name": [
+    { "name": "scenario createSciFiList", "input": "Sci-Fi Weekend", "existing": ["To read"], "result": "Sci-Fi Weekend" },
+    { "name": "spaces are trimmed and collapsed", "input": "  Sci-Fi   Weekend ", "existing": [], "result": "Sci-Fi Weekend" },
+    {
+      "name": "FR-55, UC-14 1a: the name is used by another list",
+      "input": "Sci-Fi Weekend", "existing": ["Sci-Fi Weekend"],
+      "refusal": { "code": "VALIDATION", "message": "A list named “Sci-Fi Weekend” already exists.", "hint": "Choose another name." }
+    },
+    {
+      "name": "upper and lower case do not make a name different",
+      "input": "sci-fi weekend", "existing": ["Sci-Fi Weekend"],
+      "refusal": { "code": "VALIDATION", "message": "A list named “sci-fi weekend” already exists.", "hint": "Choose another name." }
+    },
+    {
+      "name": "extra spaces do not make a name different",
+      "input": "Sci-Fi  Weekend", "existing": ["Sci-Fi Weekend"],
+      "refusal": { "code": "VALIDATION", "message": "A list named “Sci-Fi Weekend” already exists.", "hint": "Choose another name." }
+    },
+    {
+      "name": "a name is required",
+      "input": "   ", "existing": [],
+      "refusal": { "code": "VALIDATION", "message": "Enter a name for the list.", "hint": "For example “Sci-Fi Weekend”." }
+    },
+    {
+      "name": "at most 100 characters",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "existing": [],
+      "refusal": { "code": "VALIDATION", "message": "The name of a list can have at most 100 characters.", "hint": "Choose a shorter name." }
+    }
+  ],
+  "reorder": [
+    { "name": "FR-58: a new manual order", "current": ["dune", "neuromancer", "interstellar"], "wanted": ["interstellar", "dune", "neuromancer"], "result": ["interstellar", "dune", "neuromancer"] },
+    { "name": "an item added meanwhile on another device keeps its place after the others", "current": ["dune", "neuromancer", "bladerunner"], "wanted": ["neuromancer", "dune"], "result": ["neuromancer", "dune", "bladerunner"] },
+    { "name": "an item removed meanwhile is left out", "current": ["dune", "interstellar"], "wanted": ["neuromancer", "interstellar", "dune"], "result": ["interstellar", "dune"] }
+  ]
+}

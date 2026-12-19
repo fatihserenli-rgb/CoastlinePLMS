@@ -1,0 +1,98 @@
+{
+  "description": "Test vectors for the progress rules (FR-59 – FR-63, FR-75, UC-15). Read by server/src/test/.../ProgressRulesTest.java and client/src/progress/progressRules.test.ts, so that the server and the devices count a session, cap it at the total and find the milestone the same way (NFR-12). A missing 'date' or 'today' is 2026-11-11; a missing 'status' is IN_PROGRESS (NOT_STARTED when the position is 0).",
+  "session": [
+    {
+      "name": "scenario trackReadingProgress: 45 pages after 367 of 662 (FR-59, FR-61)",
+      "kind": "BOOK", "total": 662, "position": 367, "amount": 45,
+      "result": { "counted": 45, "position": 412, "status": "IN_PROGRESS", "capped": false, "milestone": null }
+    },
+    {
+      "name": "scenario logReadingOnTheTrain: 85 pages in 95 minutes pass 75 % (FR-75)",
+      "kind": "BOOK", "total": 662, "position": 412, "amount": 85, "durationMinutes": 95,
+      "result": { "counted": 85, "position": 497, "status": "IN_PROGRESS", "capped": false, "milestone": 75 }
+    },
+    {
+      "name": "the first session starts the progress; only the highest milestone passed is reported",
+      "kind": "BOOK", "total": 662, "position": 0, "status": "NOT_STARTED", "amount": 367, "sections": "Chapters 1–40",
+      "result": { "counted": 367, "position": 367, "status": "IN_PROGRESS", "capped": false, "milestone": 50 }
+    },
+    {
+      "name": "FR-62: more than the pages left – the position is set to the total",
+      "kind": "BOOK", "total": 662, "position": 640, "amount": 45,
+      "result": { "counted": 22, "position": 662, "status": "COMPLETED", "capped": true, "milestone": 100 }
+    },
+    {
+      "name": "FR-63: reaching the total completes the book",
+      "kind": "BOOK", "total": 662, "position": 600, "amount": 62,
+      "result": { "counted": 62, "position": 662, "status": "COMPLETED", "capped": false, "milestone": 100 }
+    },
+    {
+      "name": "FR-60: minutes of a DVD",
+      "kind": "DVD", "total": 169, "position": 0, "status": "NOT_STARTED", "amount": 95, "sections": "Scenes 1–12",
+      "result": { "counted": 95, "position": 95, "status": "IN_PROGRESS", "capped": false, "milestone": 50 }
+    },
+    {
+      "name": "FR-75: reaching exactly 25 % passes the milestone",
+      "kind": "BOOK", "total": 100, "position": 20, "amount": 5,
+      "result": { "counted": 5, "position": 25, "status": "IN_PROGRESS", "capped": false, "milestone": 25 }
+    },
+    {
+      "name": "FR-75: a milestone is passed only once",
+      "kind": "BOOK", "total": 100, "position": 25, "amount": 5,
+      "result": { "counted": 5, "position": 30, "status": "IN_PROGRESS", "capped": false, "milestone": null }
+    },
+    {
+      "name": "a session on an earlier day",
+      "kind": "BOOK", "total": 100, "position": 10, "amount": 5, "date": "2026-11-04",
+      "result": { "counted": 5, "position": 15, "status": "IN_PROGRESS", "capped": false, "milestone": null }
+    },
+    {
+      "name": "a book without a page count",
+      "kind": "BOOK", "total": null, "position": 0, "status": "NOT_STARTED", "amount": 45,
+      "refusal": { "code": "VALIDATION", "message": "The book has no page count.", "hint": "Enter the number of pages first; the progress is counted against it." }
+    },
+    {
+      "name": "a DVD without a runtime",
+      "kind": "DVD", "total": null, "position": 0, "status": "NOT_STARTED", "amount": 45,
+      "refusal": { "code": "VALIDATION", "message": "The DVD has no runtime.", "hint": "Enter the runtime in minutes first; the progress is counted against it." }
+    },
+    {
+      "name": "no pages read",
+      "kind": "BOOK", "total": 662, "position": 412, "amount": 0,
+      "refusal": { "code": "VALIDATION", "message": "The number of pages read must be at least 1.", "hint": "Enter how many pages you read in this session." }
+    },
+    {
+      "name": "no minutes watched",
+      "kind": "DVD", "total": 169, "position": 10, "amount": null,
+      "refusal": { "code": "VALIDATION", "message": "The number of minutes watched must be at least 1.", "hint": "Enter how many minutes you watched in this session." }
+    },
+    {
+      "name": "a duration that is too long",
+      "kind": "BOOK", "total": 662, "position": 412, "amount": 85, "durationMinutes": 1500,
+      "refusal": { "code": "VALIDATION", "message": "The duration must be between 1 and 1440 minutes.", "hint": "Enter the length of the session in minutes, or leave it empty." }
+    },
+    {
+      "name": "chapters with more than 100 characters",
+      "kind": "BOOK", "total": 662, "position": 412, "amount": 85, "sections": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "refusal": { "code": "VALIDATION", "message": "The chapters can have at most 100 characters.", "hint": "Shorten the text." }
+    },
+    {
+      "name": "a session in the future",
+      "kind": "BOOK", "total": 662, "position": 412, "amount": 85, "date": "2026-11-12",
+      "refusal": { "code": "VALIDATION", "message": "The date of a session cannot be in the future.", "hint": "Choose today or an earlier day." }
+    },
+    {
+      "name": "a completed item takes no sessions (UC-15 4a: restart it)",
+      "kind": "BOOK", "total": 662, "position": 662, "status": "COMPLETED", "amount": 10,
+      "refusal": { "code": "NOT_ALLOWED", "message": "This item is completed.", "hint": "Restart it to read or watch it again." }
+    }
+  ],
+  "percent": [
+    { "position": 412, "total": 662, "percent": 62 },
+    { "position": 497, "total": 662, "percent": 75 },
+    { "position": 165, "total": 662, "percent": 24 },
+    { "position": 0, "total": 662, "percent": 0 },
+    { "position": 662, "total": 662, "percent": 100 },
+    { "position": 1, "total": 1000, "percent": 0 }
+  ]
+}

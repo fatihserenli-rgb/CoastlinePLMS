@@ -1,0 +1,33 @@
+{
+  "description": "Test vectors for the validation of the library policy (FR-65, UC-18 step 3). Each case changes some values of the default policy; 'errors' lists the expected message per field (empty: valid). Read by server/src/test/.../PolicyRulesTest.java and client/src/library/policyRules.test.ts, so that the rules of the server and of the devices stay the same.",
+  "defaults": {
+    "loanPeriodDays": 14,
+    "maxRenewals": 2,
+    "borrowingLimit": 5,
+    "dailyFineRate": 2.0,
+    "gracePeriodDays": 1,
+    "maxFinePerLoan": 50.0,
+    "blockingThreshold": 5.0,
+    "holdPeriodDays": 3,
+    "reminderDays": 2,
+    "readingReminderDays": 7
+  },
+  "cases": [
+    { "name": "the default policy is valid", "change": {}, "errors": {} },
+    { "name": "no renewals, no grace period, no fines and blocking at any fine are allowed", "change": { "maxRenewals": 0, "gracePeriodDays": 0, "dailyFineRate": 0, "maxFinePerLoan": 0, "blockingThreshold": 0, "reminderDays": 0 }, "errors": {} },
+    { "name": "the longest values are allowed", "change": { "loanPeriodDays": 365, "maxRenewals": 20, "borrowingLimit": 100, "dailyFineRate": 1000, "gracePeriodDays": 30, "maxFinePerLoan": 100000, "blockingThreshold": 100000, "holdPeriodDays": 30, "reminderDays": 30, "readingReminderDays": 365 }, "errors": {} },
+    { "name": "a loan period of zero days", "change": { "loanPeriodDays": 0 }, "errors": { "loanPeriodDays": "The loan period must be between 1 and 365 days." } },
+    { "name": "negative renewals", "change": { "maxRenewals": -1 }, "errors": { "maxRenewals": "The number of renewals must be between 0 and 20." } },
+    { "name": "a borrowing limit of zero", "change": { "borrowingLimit": 0 }, "errors": { "borrowingLimit": "The borrowing limit must be between 1 and 100 loans." } },
+    { "name": "a negative daily fine", "change": { "dailyFineRate": -0.5 }, "errors": { "dailyFineRate": "The daily fine must be between 0 and 1000 TL." } },
+    { "name": "an amount with three decimals", "change": { "dailyFineRate": 1.255 }, "errors": { "dailyFineRate": "Amounts can have at most two decimal places." } },
+    { "name": "a maximum fine below the daily fine", "change": { "dailyFineRate": 10, "maxFinePerLoan": 5 }, "errors": { "maxFinePerLoan": "The maximum fine per loan cannot be lower than the daily fine." } },
+    { "name": "a negative blocking threshold", "change": { "blockingThreshold": -1 }, "errors": { "blockingThreshold": "The blocking threshold must be between 0 and 100000 TL." } },
+    { "name": "a grace period of 31 days", "change": { "gracePeriodDays": 31 }, "errors": { "gracePeriodDays": "The grace period must be between 0 and 30 days." } },
+    { "name": "a hold period of zero days", "change": { "holdPeriodDays": 0 }, "errors": { "holdPeriodDays": "The hold period must be between 1 and 30 days." } },
+    { "name": "a reminder that is not before the end of the loan period", "change": { "loanPeriodDays": 7, "reminderDays": 7 }, "errors": { "reminderDays": "The reminder must come before the end of the loan period (fewer days than the loan period)." } },
+    { "name": "a reading reminder interval of zero days", "change": { "readingReminderDays": 0 }, "errors": { "readingReminderDays": "The reading reminder interval must be between 1 and 365 days." } },
+    { "name": "a missing value", "change": { "borrowingLimit": null }, "errors": { "borrowingLimit": "Enter a value." } },
+    { "name": "several wrong values are all reported", "change": { "loanPeriodDays": 0, "holdPeriodDays": 99 }, "errors": { "loanPeriodDays": "The loan period must be between 1 and 365 days.", "holdPeriodDays": "The hold period must be between 1 and 30 days." } }
+  ]
+}

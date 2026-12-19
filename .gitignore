@@ -10,3 +10,9 @@ desktop.ini
 # IDE
 .idea/
 .vscode/
+
+# Dependencies and build output
+node_modules/
+
+# desktop app (step 16): installers built with pnpm desktop:dist
+desktop/release/

@@ -1,0 +1,54 @@
+{
+  "description": "Test vectors for the reservation rules (FR-36 - FR-40, UC-11). Read by server/src/test/.../ReservationRulesTest.java and client/src/reservations/reservationRules.test.ts, so that the server and the devices refuse with the same messages (NFR-12). The patron is always 'Zeynep Arslan', the item 'Dune'; dates are YYYY-MM-DD.",
+  "reserve": [
+    {
+      "name": "scenario reserveHotRead: both copies of Dune are on loan, Zeynep may reserve (FR-36)",
+      "patronStatus": "ACTIVE", "copyAvailable": false, "patronHasLoan": false, "openReservation": null, "queuePosition": 0,
+      "refusal": null
+    },
+    {
+      "name": "only copies held for other patrons: reserving is possible (UC-7 3b)",
+      "patronStatus": "ACTIVE", "copyAvailable": false, "patronHasLoan": false, "openReservation": null, "queuePosition": 0,
+      "refusal": null
+    },
+    {
+      "name": "UC-11 2a: a copy is available, lending is suggested (FR-37)",
+      "patronStatus": "ACTIVE", "copyAvailable": true, "patronHasLoan": false, "openReservation": null, "queuePosition": 0,
+      "refusal": { "code": "RESERVATION_NOT_ALLOWED", "message": "A copy of “Dune” is available.", "hint": "Lend the available copy to Zeynep Arslan instead." }
+    },
+    {
+      "name": "UC-11 2b: the patron has the item on loan (FR-37)",
+      "patronStatus": "ACTIVE", "copyAvailable": false, "patronHasLoan": true, "openReservation": null, "queuePosition": 0,
+      "refusal": { "code": "RESERVATION_NOT_ALLOWED", "message": "Zeynep Arslan already has “Dune” on loan.", "hint": "A patron cannot reserve an item they have borrowed." }
+    },
+    {
+      "name": "UC-11 2b: the patron is already waiting (FR-37)",
+      "patronStatus": "ACTIVE", "copyAvailable": false, "patronHasLoan": false, "openReservation": "WAITING", "queuePosition": 2,
+      "refusal": { "code": "RESERVATION_NOT_ALLOWED", "message": "Zeynep Arslan has already reserved “Dune” (number 2 in the queue).", "hint": "Open the item to see its reservation queue." }
+    },
+    {
+      "name": "a copy is already held for the patron",
+      "patronStatus": "ACTIVE", "copyAvailable": false, "patronHasLoan": false, "openReservation": "READY", "queuePosition": 0,
+      "refusal": { "code": "RESERVATION_NOT_ALLOWED", "message": "A copy of “Dune” is already held for Zeynep Arslan.", "hint": "Lend the held copy to Zeynep Arslan." }
+    },
+    {
+      "name": "the loan is checked before the available copy",
+      "patronStatus": "ACTIVE", "copyAvailable": true, "patronHasLoan": true, "openReservation": null, "queuePosition": 0,
+      "refusal": { "code": "RESERVATION_NOT_ALLOWED", "message": "Zeynep Arslan already has “Dune” on loan.", "hint": "A patron cannot reserve an item they have borrowed." }
+    },
+    {
+      "name": "a deactivated patron cannot reserve",
+      "patronStatus": "DEACTIVATED", "copyAvailable": false, "patronHasLoan": false, "openReservation": null, "queuePosition": 0,
+      "refusal": { "code": "NOT_ALLOWED", "message": "Zeynep Arslan is deactivated and cannot reserve.", "hint": "Reactivate the patron first." }
+    }
+  ],
+  "holdExpiry": [
+    { "name": "scenario lateReturnWithFine: held on 19 November for 3 days, until 22 November (FR-38)", "today": "2026-11-19", "holdPeriodDays": 3, "holdExpiryDate": "2026-11-22" },
+    { "name": "a hold period of 0: only on the day of the return", "today": "2026-11-19", "holdPeriodDays": 0, "holdExpiryDate": "2026-11-19" },
+    { "name": "over the end of the month", "today": "2026-11-29", "holdPeriodDays": 3, "holdExpiryDate": "2026-12-02" }
+  ],
+  "expired": [
+    { "name": "on the hold expiry date the copy is still held", "holdExpiryDate": "2026-11-22", "today": "2026-11-22", "expired": false },
+    { "name": "FR-39: the day after the hold expiry date the hold has expired", "holdExpiryDate": "2026-11-22", "today": "2026-11-23", "expired": true }
+  ]
+}
