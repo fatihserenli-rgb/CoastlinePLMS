@@ -1,0 +1,25 @@
+{
+  "name": "coastline-plms",
+  "private": true,
+  "description": "Personal Library Management System (CSE 443, Coastline Software)",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "node scripts/start.mjs",
+    "desktop": "pnpm --filter plms-desktop start",
+    "desktop:dist": "pnpm --filter plms-desktop dist",
+    "stop": "docker compose --profile tunnel stop",
+    "reset-db": "docker compose down -v",
+    "tunnel": "node scripts/tunnel.mjs",
+    "test": "node scripts/test-all.mjs",
+    "test:server": "node scripts/run-maven.mjs -B test",
+    "test:client": "pnpm --filter plms-client test",
+    "e2e": "pnpm --filter plms-client e2e",
+    "demo": "node scripts/demo.mjs",
+    "licenses": "node scripts/licenses.mjs",
+    "traceability": "node scripts/traceability.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

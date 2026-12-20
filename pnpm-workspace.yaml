@@ -1,0 +1,8 @@
+packages:
+  - client
+  - desktop
+
+# Electron downloads its runtime in its install script (desktop app, step 16).
+allowBuilds:
+  electron: true
+  electron-winstaller: true

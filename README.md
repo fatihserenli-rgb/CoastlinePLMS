@@ -50,7 +50,7 @@ The source code of PLMS 1.0.0 is added to this repository in three parts:
 | Part | Content | Status |
 |---|---|---|
 | 1 | `server/` (Java 17, Spring Boot: web, application, domain and infrastructure layers, database migrations), `rules/` (shared rule test vectors), `docker-compose.yml`, [requirements → tests](docs/TRACEABILITY.md), [performance](docs/PERFORMANCE.md), [licences](docs/LICENSES.md) | available |
-| 2 | `client/` (React PWA) without the screens: local store and synchronisation, device rules, components; workspace files; server tests (`server/src/test`) | to follow |
+| 2 | `client/` (React PWA) without the screens: local store and synchronisation, device rules, components; workspace files; server tests (`server/src/test`) | available |
 | 3 | `client/src/pages` (screens), `client/e2e` (end-to-end tests), `desktop/` (Electron), `scripts/`, `Dockerfile`, user manual | to follow |
 
 The server of part 1 can already be built on its own (Java 17 is needed):

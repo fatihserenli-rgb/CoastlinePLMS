@@ -1,0 +1,31 @@
+.main {
+  background: var(--mantine-color-gray-0);
+  min-height: 100dvh;
+}
+
+.sideLink {
+  border-radius: var(--mantine-radius-md);
+}
+
+.bottomBar {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.barItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 56px;
+  color: var(--mantine-color-gray-6);
+}
+
+.barItem[data-active] {
+  color: var(--mantine-color-navy-8);
+  font-weight: 600;
+}
+
+.scanButton {
+  transform: translateY(-14px);
+  box-shadow: var(--mantine-shadow-md);
+}

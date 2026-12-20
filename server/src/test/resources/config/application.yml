@@ -1,0 +1,9 @@
+# Added to src/main/resources/application.yml in the tests only (Spring Boot reads both, this one wins).
+plms:
+  # the tests use the developer clock of their library to let time pass (step 7)
+  dev-tools: true
+  # step 9: no hourly check during the tests (they call the checks themselves); observers run at once
+  checks:
+    scheduled: false
+  notifications:
+    synchronous: true

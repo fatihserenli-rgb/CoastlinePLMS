@@ -1,0 +1,50 @@
+.frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 60dvh;
+  border-radius: var(--mantine-radius-lg);
+  overflow: hidden;
+  background: #2b3445;
+}
+
+.video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* the frame and the red line of Figure 3.19b */
+.window {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  top: 30%;
+  bottom: 30%;
+  border: 3px solid white;
+  border-radius: var(--mantine-radius-md);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+}
+
+.line {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 50%;
+  height: 2px;
+  background: #e03131;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.caption {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: white;
+}

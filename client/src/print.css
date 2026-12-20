@@ -1,0 +1,15 @@
+/* Printing a report (UC-17): only the report itself, without menus, bars and buttons. */
+@media print {
+  .mantine-AppShell-navbar,
+  .mantine-AppShell-header,
+  .mantine-AppShell-footer,
+  .mantine-Notifications-root,
+  [data-no-print] {
+    display: none !important;
+  }
+
+  .mantine-AppShell-main {
+    padding: 0 !important;
+    background: white !important;
+  }
+}

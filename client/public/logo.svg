@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#1e3a5f"/>
+  <!-- three books on a shelf -->
+  <rect x="120" y="128" width="64" height="240" rx="10" fill="#ffffff"/>
+  <rect x="200" y="160" width="64" height="208" rx="10" fill="#9fb8d8"/>
+  <rect x="284" y="140" width="64" height="228" rx="10" fill="#ffffff" transform="rotate(-12 316 368)"/>
+  <rect x="104" y="384" width="304" height="20" rx="10" fill="#ffffff"/>
+</svg>
