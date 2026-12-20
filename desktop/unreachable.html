@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'" />
+    <title>PLMS</title>
+    <style>
+      body { font-family: system-ui, Segoe UI, Arial, sans-serif; background: #f5f7fa; color: #1f2937; margin: 0; }
+      main { max-width: 460px; margin: 10vh auto; background: #fff; border: 1px solid #dde3ea; border-radius: 12px; padding: 28px; }
+      h1 { font-size: 22px; margin: 0 0 8px; color: #1e3a5f; }
+      p { font-size: 14px; line-height: 1.5; }
+      label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+      input { width: 100%; box-sizing: border-box; padding: 9px 10px; font-size: 14px; border: 1px solid #c7d0db; border-radius: 6px; }
+      button { margin-top: 14px; padding: 9px 16px; font-size: 14px; border: 0; border-radius: 6px; background: #1e3a5f; color: #fff; cursor: pointer; }
+      .error { color: #b42318; font-size: 13px; }
+      .hint { color: #667085; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">PLMS cannot reach its server</h1>
+      <p id="text">
+        The desktop app shows PLMS from its server. The server did not answer. Check the internet connection and the
+        address, then try again.
+      </p>
+      <p class="error" id="error"></p>
+      <form id="form">
+        <label for="url">Server address</label>
+        <input id="url" name="url" type="url" required placeholder="https://plms.example.com" />
+        <p class="hint">For a server started with “pnpm start” on this computer: http://localhost:8080</p>
+        <button type="submit">Open</button>
+      </form>
+    </main>
+    <script>
+      const params = new URLSearchParams(location.search)
+      const input = document.getElementById('url')
+      input.value = params.get('url') || ''
+      if (params.get('change')) {
+        document.getElementById('title').textContent = 'Server address'
+        document.getElementById('text').textContent = 'The address of the PLMS server this app opens.'
+      } else if (params.get('error')) {
+        document.getElementById('error').textContent = 'Reason: ' + params.get('error')
+      }
+      document.getElementById('form').addEventListener('submit', async (e) => {
+        e.preventDefault()
+        const saved = await window.plmsDesktop.setServerUrl(input.value)
+        if (!saved) document.getElementById('error').textContent = 'Enter an address that starts with http:// or https://.'
+      })
+    </script>
+  </body>
+</html>

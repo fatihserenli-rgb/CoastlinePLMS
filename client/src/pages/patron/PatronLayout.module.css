@@ -1,0 +1,18 @@
+.link {
+  padding: 6px 10px;
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  color: var(--mantine-color-gray-7);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.link:hover {
+  background: var(--mantine-color-gray-0);
+}
+
+.link[aria-current='page'] {
+  background: var(--mantine-color-navy-0, var(--mantine-color-blue-0));
+  color: var(--mantine-color-navy-8, var(--mantine-color-blue-8));
+}

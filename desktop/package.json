@@ -1,0 +1,38 @@
+{
+  "name": "plms-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "PLMS – Personal Library Management System, desktop application (Electron)",
+  "author": "Coastline Software",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "com.coastline.plms",
+    "productName": "PLMS",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "settings.cjs",
+      "unreachable.html",
+      "icon.png"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0"
+  }
+}
