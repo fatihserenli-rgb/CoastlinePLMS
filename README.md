@@ -45,22 +45,104 @@ The document follows the course SDD template:
 
 ## Implementation
 
-The source code of PLMS 1.0.0 is added to this repository in three parts:
+Version 1.0.0 – all 82 functional requirements and 24 use cases of the RAD are implemented and covered by automatic
+tests ([requirements → tests](docs/TRACEABILITY.md)). Every screen is described in the
+[user manual](docs/USER_MANUAL.md).
 
-| Part | Content | Status |
-|---|---|---|
-| 1 | `server/` (Java 17, Spring Boot: web, application, domain and infrastructure layers, database migrations), `rules/` (shared rule test vectors), `docker-compose.yml`, [requirements → tests](docs/TRACEABILITY.md), [performance](docs/PERFORMANCE.md), [licences](docs/LICENSES.md) | available |
-| 2 | `client/` (React PWA) without the screens: local store and synchronisation, device rules, components; workspace files; server tests (`server/src/test`) | available |
-| 3 | `client/src/pages` (screens), `client/e2e` (end-to-end tests), `desktop/` (Electron), `scripts/`, `Dockerfile`, user manual | to follow |
+| Part | Technology |
+|---|---|
+| Client (`client/`) | PWA – React 19, TypeScript, Mantine, Vite, vite-plugin-pwa (Workbox), Dexie (IndexedDB), ZXing (barcode camera) |
+| Desktop app (`desktop/`) | Electron, electron-builder (Windows installer) |
+| Server (`server/`) | Java 17, Spring Boot 4, Spring Security, Spring JDBC (no ORM), Flyway |
+| Database | PostgreSQL 16 |
+| Services in Docker | PostgreSQL, Mailpit (fake SMTP), Cloudflare quick tunnel (phone tests) |
+| Tests | JUnit 5 + Testcontainers, Vitest, Playwright |
 
-The server of part 1 can already be built on its own (Java 17 is needed):
+## Quick start for reviewers
+
+Only [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine with the Compose plugin) and
+[Git](https://git-scm.com/downloads) are needed: everything is built and run inside Docker. The ports **8080**, **8025**,
+**1025** and **5433** must be free. The first start needs the internet.
+
+1. Start Docker Desktop and wait until it shows **Engine running**.
+2. Run in a terminal:
+
+   ```bash
+   git clone https://github.com/fatihserenli-rgb/CoastlinePLMS.git
+   cd CoastlinePLMS
+   docker compose up
+   ```
+
+3. The first start builds the system and takes a few minutes; later starts take seconds. PLMS is ready when this line
+   appears:
+
+   ```
+   demo-1  | Log in at http://localhost:8080 with ayse@example.com / secret-123
+   ```
+
+4. Open **http://localhost:8080** and log in with the demo account `ayse@example.com` / `secret-123`: a library with
+   10 books and DVDs and 4 patrons. *Create an account* gives you an empty library instead.
+
+Every e-mail PLMS sends (account confirmation, password reset, invitation, reminders) arrives in the fake mailbox
+**http://localhost:8025**. To try due dates, fines and reminders without waiting, move the date of the library in
+**Settings → Developer tools**.
+
+| Command | Effect |
+|---|---|
+| `Ctrl+C`, then `docker compose up` | Stops the system and starts it again with the same data |
+| `docker compose down -v` | Removes the containers **and all data**; the next `up` starts with a fresh demo library |
+
+| Problem | Solution |
+|---|---|
+| `failed to connect to the docker API` / `Cannot connect to the Docker daemon` | Docker Desktop is not running; start it and wait for *Engine running*. |
+| `port is already allocated` / `address already in use` | Another program (or another PLMS) uses 8080, 8025, 1025 or 5433. Close it and run `docker compose up` again. |
+| `Filename too long` while cloning (Windows) | Clone into a shorter folder, e.g. `C:\plms`. |
+| `demo-1 … the login failed` | The database already has the demo account with another password. Use `docker compose down -v` for a fresh start. |
+| Online details find nothing | Google Books refuses requests without a key when its shared daily quota is used up; enter your own key in *Settings → Online details*. DVDs need a free OMDb key. Entering the details by hand always works. |
+
+## Development
+
+Requirements: Node.js 22 or newer, pnpm 10 or newer (`npm install -g pnpm`), JDK 17 or newer (the Maven wrapper is
+included) and a running Docker.
 
 ```bash
-cd server
-./mvnw -DskipTests package        # Windows: .\mvnw.cmd -DskipTests package
+pnpm install
+pnpm dev        # PostgreSQL + Mailpit in Docker, server on :8080, client on http://localhost:5173
+pnpm demo       # in a second terminal: the demo account with the demo library
 ```
 
-The complete system (`docker compose up`) needs all three parts.
+| Command | What it does |
+|---|---|
+| `pnpm start` | Production mode without the Docker image: builds the client and serves everything from http://localhost:8080 |
+| `pnpm tunnel` | While `pnpm dev` runs: a temporary HTTPS address with a QR code for tests on a real phone |
+| `pnpm desktop` / `pnpm desktop:dist` | Desktop app for http://localhost:8080 / Windows installer in `desktop/release/` |
+| `pnpm traceability` / `pnpm licenses` | Writes [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md) / [`docs/LICENSES.md`](docs/LICENSES.md) |
+| `pnpm stop` / `pnpm reset-db` | Stops the Docker containers / removes them **and the database data** |
+
+### Automatic tests
+
+| Suite | Command | Count |
+|---|---|---|
+| Server (JUnit, real PostgreSQL in a test container) | `pnpm test:server` | 289 tests |
+| Client (Vitest) | `pnpm test:client` | 333 tests |
+| End-to-end (Playwright, `desktop` and `phone`) | `pnpm e2e` | 126 tests: 116 run, 10 are skipped on purpose (checks for only one of the two screen sizes, optional performance and manual-screenshot runs) |
+
+`pnpm test` runs the first two. The end-to-end tests need the test browser once
+(`cd client && npx playwright install chromium`) and the running system. Run them against the **production build**
+(`pnpm start` or `docker compose up`); only there the app is stored on the device, so against `pnpm dev` the tests of
+starting without a connection are skipped as well:
+
+```bash
+PLMS_BASE_URL=http://localhost:8080 pnpm e2e          # PowerShell: $env:PLMS_BASE_URL='http://localhost:8080'; pnpm e2e
+```
+
+### Real use
+
+The image of the [`Dockerfile`](Dockerfile) runs on any container host. Set `PLMS_DB_URL`, `PLMS_DB_USER`,
+`PLMS_DB_PASSWORD` (PostgreSQL 16), `PLMS_SMTP_HOST`, `PLMS_SMTP_PORT`, `PLMS_SMTP_USER`, `PLMS_SMTP_PASSWORD`,
+`PLMS_PUBLIC_URL` and `PLMS_ALLOWED_ORIGINS` (address of the app), and keep `PLMS_DEV_TOOLS=false`. Outside `localhost`
+HTTPS is required: put PLMS behind a TLS proxy that sets `X-Forwarded-Proto` and start it with
+`SERVER_FORWARD_HEADERS_STRATEGY=native`.
 
 ## The system in short
 
@@ -76,11 +158,16 @@ PLMS helps the owner of a home collection of books and DVDs (the *librarian*) to
 CoastlinePLMS/
 ├── README.md
 ├── docker-compose.yml   PLMS, PostgreSQL, Mailpit, demo data
-├── rules/               test vectors shared by the Java and TypeScript rules
+├── Dockerfile           image of the whole system (server + built client)
+├── client/              PWA client (React + TypeScript); e2e/ – end-to-end tests
+├── desktop/             Windows desktop app (Electron)
 ├── server/              PLMS Server (Java 17, Spring Boot)
+├── rules/               test vectors shared by the Java and TypeScript rules
+├── scripts/             scripts behind the pnpm commands
 └── docs/
     ├── CSE443_PLMS_RAD_Coastline.docx / .pdf    Deliverable #1
     ├── CSE443_PLMS_SDD_Coastline.docx / .pdf    Deliverable #2
+    ├── USER_MANUAL.md   user manual; manual/ – its screenshots
     ├── TRACEABILITY.md, PERFORMANCE.md, LICENSES.md
     └── diagrams/        figures of the RAD; sdd/ – figures of the SDD
 ```

@@ -34,13 +34,16 @@ export default defineConfig({
         scope: '/',
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // Without webmanifest: the plugin adds manifest.webmanifest itself. Listed twice with different revisions,
+        // Workbox stops with an error, nothing is precached and the app does not open offline.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         // notifications of the device (FR-53, step 9)
         importScripts: ['push-handler.js'],
         // Covers and posters of the online services (FR-26) are kept on the device, so that they are shown
-        // offline too once they have been seen.
+        // offline too once they have been seen. The service worker fetches them itself, so these hosts must also be
+        // in connect-src of the Content Security Policy (SecurityConfig.java).
         runtimeCaching: [
           {
             urlPattern: ({ url }) =>

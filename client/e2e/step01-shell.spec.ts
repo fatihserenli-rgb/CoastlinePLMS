@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createLoggedInAccount } from './helpers'
+import { createLoggedInAccount, skipOnDevServer, waitForServiceWorker } from './helpers'
 
 // Step 1: application shell, health check and PWA basics (logged in since step 2).
 
@@ -65,4 +65,20 @@ test('phone: the More panel lists the remaining views above the bottom bar', asy
   await page.waitForTimeout(400) // let the opening animation finish
   await page.screenshot({ path: 'e2e/.results/more-phone.png' })
   await settings.click({ trial: true })
+})
+
+test('the app opens and reloads without a connection (NFR-24, FR-79)', async ({ page, context, request }) => {
+  await skipOnDevServer(request)
+  await page.goto('/')
+  await expect(page.getByTestId('connection-badge').first()).toHaveText('online')
+  await waitForServiceWorker(page)
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByTestId('connection-badge').first()).toHaveText('offline')
+  // another address, as when the installed app is started again
+  await page.goto('/catalog')
+  await expect(page.getByRole('heading', { name: 'Catalog' }).first()).toBeVisible()
+  await context.setOffline(false)
+  await expect(page.getByTestId('connection-badge').first()).toHaveText('online')
 })

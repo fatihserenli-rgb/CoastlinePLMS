@@ -35,12 +35,15 @@ public class SecurityConfig {
     };
 
     /**
-     * Only the own address may run scripts and be called; images also from the online services (covers, FR-26);
+     * Only the own address may run scripts; images also from the online services (covers, FR-26). Besides the own
+     * address only the hosts of the covers may be called: the service worker fetches the covers to keep them for
+     * offline use (runtimeCaching in client/vite.config.ts lists the same hosts).
      * Mantine sets styles inline. No framing (clickjacking).
      */
     static final String CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self'; "
             + "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; "
-            + "connect-src 'self'; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; "
+            + "connect-src 'self' https://books.google.com https://*.googleusercontent.com https://m.media-amazon.com; "
+            + "font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; "
             + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     /** The camera for the barcode (NFR-21); nothing else. */

@@ -93,7 +93,10 @@ class ProductionModeTest {
             MvcResult r = mvc.perform(get(path)).andExpect(status().isOk()).andReturn();
             var h = r.getResponse();
             assertThat(h.getHeader("Content-Security-Policy")).as(path)
-                    .contains("default-src 'self'").contains("script-src 'self'").contains("frame-ancestors 'none'");
+                    .contains("default-src 'self'").contains("script-src 'self'").contains("frame-ancestors 'none'")
+                    // the service worker keeps the covers for offline use (FR-26)
+                    .contains("connect-src 'self' https://books.google.com https://*.googleusercontent.com "
+                            + "https://m.media-amazon.com;");
             assertThat(h.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
             assertThat(h.getHeader("X-Frame-Options")).isEqualTo("DENY");
             assertThat(h.getHeader("Referrer-Policy")).isEqualTo("same-origin");

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createLoggedInAccount } from './helpers'
+import { createLoggedInAccount, skipOnDevServer, waitForServiceWorker } from './helpers'
 
 // Step 5: online metadata (UC-4, FR-21 – FR-26, NFR-10). The answers of Google Books and OMDb are simulated here,
 // so that the tests do not depend on the internet and on API keys; the server side of the services is tested in
@@ -39,7 +39,8 @@ async function simulateServices(page: Page, answer: { results: object[] } | { de
     }
     await route.fulfill({ json: answer })
   })
-  await page.route('https://books.google.com/**', (route) =>
+  // for the whole context: in the production build the service worker fetches the covers, not the page
+  await page.context().route('https://books.google.com/**', (route) =>
     route.fulfill({ body: COVER, contentType: 'image/svg+xml' }),
   )
 }
@@ -88,6 +89,24 @@ test('scenario addDuneWithOnlineMetadata: scan, review, save', async ({ page, co
   // the catalog list shows the cover
   await page.goto('/catalog')
   await expect(page.getByTestId('catalog-item').filter({ hasText: 'Dune' }).locator('img')).toBeVisible()
+})
+
+test('a cover that has been seen is shown without a connection too (FR-26)', async ({ page, context, request }) => {
+  await skipOnDevServer(request)
+  await simulateServices(page, { results: [DUNE] })
+  await page.goto('/')
+  await waitForServiceWorker(page)
+  await page.goto('/catalog/new?isbn=9780441013593')
+  await page.getByTestId('review-dialog').getByRole('button', { name: /^Use \d+ fields$/ }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  const cover = page.getByTestId('online-details').getByRole('img', { name: 'Cover of Dune' })
+  await expect(cover).toBeVisible()
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(cover).toBeVisible()
+  expect(await cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  await context.setOffline(false)
 })
 
 test('FR-25: no answer within 5 seconds – the librarian enters the data manually', async ({ page }, info) => {

@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test'
 
 export const PASSWORD = 'secret-123'
 const MAILPIT = 'http://localhost:8025'
@@ -49,4 +49,18 @@ export async function loginThroughForm(page: Page, email: string, password: stri
   await page.getByLabel(/^E-mail address/).fill(email)
   await page.getByLabel(/^Password/).fill(password)
   await page.getByRole('button', { name: 'Log in' }).click()
+}
+
+/** Skips the test on the dev server (`pnpm dev`): only the production build is kept on the device for offline use. */
+export async function skipOnDevServer(request: APIRequestContext) {
+  const vite = await request.get('/@vite/client')
+  test.skip(
+    vite.ok() && /javascript/.test(vite.headers()['content-type'] ?? ''),
+    'needs the production build: pnpm start or docker compose up, with PLMS_BASE_URL=http://localhost:8080',
+  )
+}
+
+/** Waits until the service worker controls the page, i.e. the app is stored on the device. */
+export async function waitForServiceWorker(page: Page) {
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
 }
